@@ -1,0 +1,80 @@
+name: AI Code Reviewer
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install openai requests
+
+      - name: Run Evrona AI Agent
+        env:
+          EVRONA_API_KEY: ${{ secrets.EVRONA_API_KEY }}
+          # Укажите точное название модели из вашего личного кабинета Evrona ниже:
+          TARGET_MODEL: "deepseek/deepseek-v4.1-flash-1017" 
+          # Замените базовый URL, если у Evrona для вашего тарифа используется другой эндпоинт:
+          EVRONA_BASE_URL: "https://evrona.ru/v1/workspace" 
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -c "
+          import os
+          from openai import OpenAI
+          import requests
+
+          # Инициализируем OpenAI-клиент для работы через Evrona
+          client = OpenAI(
+              api_key=os.environ['EVRONA_API_KEY'],
+              base_url=os.environ['EVRONA_BASE_URL']
+          )
+
+          # Получаем изменения из Pull Request через GitHub API
+          headers = {'Authorization': f'token {os.environ[\"GITHUB_TOKEN\"]}'}
+          pr_url = f'https://github.com{os.environ[\"REPO\"]}/pulls/{os.environ[\"PR_NUMBER\"]}'
+          
+          # Запрашиваем diff (разницу в коде)
+          diff_response = requests.get(pr_url, headers={**headers, 'Accept': 'application.vnd.github.v3.diff'})
+          code_diff = diff_response.text
+
+          if not code_diff.strip():
+              print('Изменений не обнаружено.')
+              exit(0)
+
+          # Делаем запрос к конкретной модели в Evrona
+          print(f'Отправка запроса в Evrona с моделью: {os.environ[\"TARGET_MODEL\"]}')
+          response = client.chat.completions.create(
+              model=os.environ['TARGET_MODEL'],
+              messages=[
+                  {'role': 'system', 'content': 'Ты опытный ревьюер кода. Проанализируй этот git diff, найди баги, уязвимости или места для оптимизации. Отвечай на русском языке.'},
+                  {'role': 'user', 'content': f'Вот изменения в коде:\n\n{code_diff}'}
+              ],
+              temperature=0.3
+          )
+
+          review_comment = response.choices[0].message.content
+
+          # Публикуем ответ ИИ-агента в виде комментария к Pull Request
+          comment_url = f'https://github.com{os.environ[\"REPO\"]}/issues/{os.environ[\"PR_NUMBER\"]}/comments'
+          requests.post(comment_url, headers=headers, json={'body': f'### 🤖 Ревью от ИИ-агента (Модель: {os.environ[\"TARGET_MODEL\"]})\n\n{review_comment}'})
+          print('Комментарий успешно добавлен!')
+          "
