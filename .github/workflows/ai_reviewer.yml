@@ -26,7 +26,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install openai requests
+          pip install requests
 
       - name: Run Evrona AI Agent
         env:
