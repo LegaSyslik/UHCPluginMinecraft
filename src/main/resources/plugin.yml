@@ -1,7 +1,7 @@
 name: UHCPlugin
 version: '${version}'
 main: ru.example.uhc.UHCPlugin
-api-version: '1.21.11'
+api-version: '${apiVersion}'
 description: Командный UHC режим
 author: Example
 

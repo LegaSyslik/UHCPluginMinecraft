@@ -45,7 +45,7 @@ public final class UHCPlugin extends JavaPlugin {
             this.statsManager.broadcastStats(this.teamManager);
          }
       }, 0L, 100L);
-      this.getLogger().info("UHCPlugin v2.3.1 включён. Режим командного UHC готов.");
+      this.getLogger().info("UHCPlugin v" + this.getPluginMeta().getVersion() + " включён. Режим командного UHC готов.");
       this.getLogger().info("Запрет зелий силы: " + (this.potionRuleManager.isStrengthBlocked() ? "включён" : "выключен"));
    }
 
