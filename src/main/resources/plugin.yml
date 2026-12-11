@@ -1,0 +1,38 @@
+name: UHCPlugin
+version: '${version}'
+main: ru.example.uhc.UHCPlugin
+api-version: '1.21.11'
+description: Командный UHC режим
+author: Example
+
+commands:
+  uhcstart:
+    description: Запустить UHC игру с указанным количеством команд
+    usage: /uhcstart <количество команд> <человек в команде>
+    permission: uhc.admin
+  uhcjoin:
+    description: Присоединиться к команде
+    usage: /uhcjoin <название команды>
+  uhcend:
+    description: Завершить UHC игру
+    usage: /uhcend
+    permission: uhc.admin
+  uhctotem:
+    description: Выдать недостающие тотемы бессмертия
+    usage: /uhctotem <количество>
+    permission: uhc.totem
+  uhcpotion:
+    description: Включить или выключить запрет зелий силы
+    usage: /uhcpotion strenght on|off
+    permission: uhc.potion
+
+permissions:
+  uhc.admin:
+    description: Запуск и завершение UHC игры
+    default: op
+  uhc.totem:
+    description: Выдача тотемов бессмертия
+    default: op
+  uhc.potion:
+    description: Переключение запрета зелий силы
+    default: op

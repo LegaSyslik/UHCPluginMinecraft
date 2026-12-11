@@ -1,0 +1,120 @@
+package ru.example.uhc.managers;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+import org.bukkit.scoreboard.Team.Option;
+import org.bukkit.scoreboard.Team.OptionStatus;
+
+public class TeamManager {
+   private final JavaPlugin plugin;
+   private final Map<String, Team> teams = new LinkedHashMap<>();
+   private final Map<UUID, String> playerTeam = new HashMap<>();
+   private final Map<String, Integer> maxPlayersPerTeam = new HashMap<>();
+   private boolean gameRunning = false;
+
+   public TeamManager(JavaPlugin plugin) {
+      this.plugin = plugin;
+   }
+
+   public boolean isGameRunning() {
+      return this.gameRunning;
+   }
+
+   public void setGameRunning(boolean running) {
+      this.gameRunning = running;
+   }
+
+   public void createTeams(int teamCount, int playersPerTeam) {
+      this.teams.clear();
+      this.playerTeam.clear();
+      this.maxPlayersPerTeam.clear();
+      NamedTextColor[] colors = new NamedTextColor[]{
+         NamedTextColor.RED,
+         NamedTextColor.BLUE,
+         NamedTextColor.GREEN,
+         NamedTextColor.YELLOW,
+         NamedTextColor.AQUA,
+         NamedTextColor.LIGHT_PURPLE,
+         NamedTextColor.WHITE,
+         NamedTextColor.BLACK,
+         NamedTextColor.GOLD,
+         NamedTextColor.DARK_PURPLE
+      };
+      String[] colorNames = new String[]{"Красные", "Синие", "Зелёные", "Жёлтые", "Голубые", "Розовые", "Белые", "Чёрные", "Золотые", "Фиолетовые"};
+      Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+
+      for (int i = 0; i < teamCount && i < colors.length; i++) {
+         String teamName = colorNames[i];
+         Team team = board.getTeam(teamName);
+         if (team == null) {
+            team = board.registerNewTeam(teamName);
+         }
+
+         team.color(colors[i]);
+         team.setOption(Option.NAME_TAG_VISIBILITY, OptionStatus.NEVER);
+         team.setAllowFriendlyFire(false);
+         this.teams.put(teamName, team);
+         this.maxPlayersPerTeam.put(teamName, playersPerTeam);
+      }
+
+      this.gameRunning = true;
+      this.plugin.getLogger().info("Создано команд: " + this.teams.size() + ", лимит по " + playersPerTeam + " чел.");
+   }
+
+   public String joinTeam(Player player, String teamName) {
+      if (!this.gameRunning) {
+         return "Игра ещё не начата. Дождитесь /uhcstart.";
+      } else {
+         Team team = this.teams.get(teamName);
+         if (team == null) {
+            return "Команда '" + teamName + "' не найдена.";
+         } else if (this.playerTeam.containsKey(player.getUniqueId())) {
+            String current = this.playerTeam.get(player.getUniqueId());
+            return "Вы уже в команде '" + current + "'. Смена команды запрещена до /uhcend.";
+         } else {
+            int max = this.maxPlayersPerTeam.getOrDefault(teamName, 0);
+            if (team.getSize() >= max) {
+               return "Команда '" + teamName + "' заполнена (макс. " + max + ").";
+            } else {
+               team.addEntry(player.getName());
+               this.playerTeam.put(player.getUniqueId(), teamName);
+               player.sendMessage(Component.text("Вы присоединились к команде " + teamName));
+               return null;
+            }
+         }
+      }
+   }
+
+   public Team getTeam(String name) {
+      return this.teams.get(name);
+   }
+
+   public Collection<Team> getAllTeams() {
+      return this.teams.values();
+   }
+
+   public String getPlayerTeamName(Player player) {
+      return this.playerTeam.get(player.getUniqueId());
+   }
+
+   public void reset() {
+      for (Team team : this.teams.values()) {
+         team.unregister();
+      }
+
+      this.teams.clear();
+      this.playerTeam.clear();
+      this.maxPlayersPerTeam.clear();
+      this.gameRunning = false;
+   }
+}
