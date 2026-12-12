@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "ru.example"
-version = "2.4.0"
+version = "2.5.0"
 
 // Целевая версия Minecraft. По умолчанию — 1.21.11 (как раньше),
 // для 26.3: gradlew build -PmcTarget=26.3

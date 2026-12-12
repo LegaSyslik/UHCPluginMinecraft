@@ -30,7 +30,7 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
          sender.sendMessage("§cНедостаточно прав.");
          return true;
       } else if (args.length < 2) {
-         sender.sendMessage("§cИспользование: /uhcstart <количество команд> <человек в команде>");
+         sender.sendMessage("§cИспользование: /uhcstart <количество команд> <человек в команде> [random]");
          return true;
       } else {
          int teamCount;
@@ -52,8 +52,10 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
          } else {
             this.teamManager.reset();
             this.teamManager.createTeams(teamCount, playersPerTeam);
+            this.teamManager.setGameRunning(true);
             World world = (World)Bukkit.getWorlds().get(0);
             Location spawn = world.getSpawnLocation();
+            boolean random = args.length >= 3 && args[2].equalsIgnoreCase("random");
 
             for (Player p : Bukkit.getOnlinePlayers()) {
                p.teleport(spawn);
@@ -62,6 +64,27 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
             world.getWorldBorder().setCenter(spawn.getX(), spawn.getZ());
             world.getWorldBorder().setSize(50.0);
             this.phaseManager.start(world);
+
+            if (random) {
+               List<Player> pool = new ArrayList<>();
+               for (Player p : Bukkit.getOnlinePlayers()) {
+                  if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR) {
+                     pool.add(p);
+                  }
+               }
+
+               List<Player> leftovers = this.teamManager.distributeRandomly(pool);
+               sender.sendMessage("§6Игроки распределены случайно.");
+               if (!leftovers.isEmpty()) {
+                  List<String> names = new ArrayList<>();
+                  for (Player p : leftovers) {
+                     names.add(p.getName());
+                  }
+
+                  sender.sendMessage("§cНе поместились (нет мест): " + String.join(", ", names));
+               }
+            }
+
             sender.sendMessage("§aUHC игра запущена! Команд: " + teamCount + ", по " + playersPerTeam + " чел.");
             return true;
          }
@@ -70,12 +93,17 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
 
    @Override
    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-      if (args.length < 1 || args.length > 2) {
+      if (args.length < 1 || args.length > 3) {
          return Collections.emptyList();
       }
 
-      int limit = args.length == 1 ? 10 : 20;
       String prefix = args[args.length - 1];
+
+      if (args.length == 3) {
+         return "random".startsWith(prefix.toLowerCase(java.util.Locale.ROOT)) ? List.of("random") : Collections.emptyList();
+      }
+
+      int limit = args.length == 1 ? 10 : 20;
       List<String> result = new ArrayList<>();
 
       for (int i = 1; i <= limit; i++) {

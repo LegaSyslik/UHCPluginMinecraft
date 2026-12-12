@@ -1,9 +1,13 @@
 package ru.example.uhc.managers;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -17,6 +21,7 @@ import org.bukkit.scoreboard.Team.OptionStatus;
 
 public class TeamManager {
    private final JavaPlugin plugin;
+   private final Random random = new Random();
    private final Map<String, Team> teams = new LinkedHashMap<>();
    private final Map<UUID, String> playerTeam = new HashMap<>();
    private final Map<String, Integer> maxPlayersPerTeam = new HashMap<>();
@@ -67,8 +72,72 @@ public class TeamManager {
          this.maxPlayersPerTeam.put(teamName, playersPerTeam);
       }
 
-      this.gameRunning = true;
+      this.gameRunning = false;
       this.plugin.getLogger().info("Создано команд: " + this.teams.size() + ", лимит по " + playersPerTeam + " чел.");
+   }
+
+   /**
+    * Случайно раскладывает игроков по уже созданным командам.
+    * Возвращает тех, кому места не хватило.
+    */
+   public List<Player> distributeRandomly(Collection<Player> players) {
+      this.clearAssignments();
+
+      List<Player> pool = new ArrayList<>(players);
+      Collections.shuffle(pool, this.random);
+
+      List<Team> list = new ArrayList<>(this.teams.values());
+      List<Player> leftovers = new ArrayList<>();
+      if (list.isEmpty()) {
+         leftovers.addAll(pool);
+         return leftovers;
+      }
+
+      // Раскладываем по кругу, поэтому команды получаются максимально ровными.
+      int cursor = 0;
+      for (Player player : pool) {
+         boolean placed = false;
+         for (int step = 0; step < list.size(); step++) {
+            Team team = list.get((cursor + step) % list.size());
+            if (this.place(player, team)) {
+               cursor = (cursor + step + 1) % list.size();
+               placed = true;
+               break;
+            }
+         }
+
+         if (!placed) {
+            leftovers.add(player);
+         }
+      }
+
+      return leftovers;
+   }
+
+   /** Снимает всех игроков с команд, сами команды оставляет. */
+   public void clearAssignments() {
+      for (Team team : this.teams.values()) {
+         for (String entry : new ArrayList<>(team.getEntries())) {
+            team.removeEntry(entry);
+         }
+      }
+
+      this.playerTeam.clear();
+   }
+
+   private boolean place(Player player, Team team) {
+      int max = this.maxPlayersPerTeam.getOrDefault(team.getName(), 0);
+      if (max > 0 && team.getSize() >= max) {
+         return false;
+      }
+
+      team.addEntry(player.getName());
+      this.playerTeam.put(player.getUniqueId(), team.getName());
+      return true;
+   }
+
+   public int getMaxPlayersPerTeam(String teamName) {
+      return this.maxPlayersPerTeam.getOrDefault(teamName, 0);
    }
 
    public String joinTeam(Player player, String teamName) {

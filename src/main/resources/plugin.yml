@@ -25,6 +25,10 @@ commands:
     description: Включить или выключить запрет зелий силы
     usage: /uhcpotion strenght on|off
     permission: uhc.potion
+  uhcshuffle:
+    description: Случайно распределить игроков по командам
+    usage: /uhcshuffle [количество команд] [человек в команде]
+    permission: uhc.admin
 
 permissions:
   uhc.admin:

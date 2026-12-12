@@ -45,7 +45,19 @@ class CommandTabCompletionTest {
             command.onTabComplete(null, null, "uhcstart", new String[]{"2"})
         );
         assertEquals(20, command.onTabComplete(null, null, "uhcstart", new String[]{"2", ""}).size());
-        assertEquals(List.of(), command.onTabComplete(null, null, "uhcstart", new String[]{"2", "2", ""}));
+        assertEquals(List.of("random"), command.onTabComplete(null, null, "uhcstart", new String[]{"2", "2", ""}));
+        assertEquals(List.of(), command.onTabComplete(null, null, "uhcstart", new String[]{"2", "2", "x"}));
+        assertEquals(List.of(), command.onTabComplete(null, null, "uhcstart", new String[]{"2", "2", "random", ""}));
+    }
+
+    @Test
+    void uhcshuffleOffersCounts() {
+        UHCShuffleCommand command = new UHCShuffleCommand(null);
+
+        assertEquals(10, command.onTabComplete(null, null, "uhcshuffle", new String[]{""}).size());
+        assertEquals(List.of("4"), command.onTabComplete(null, null, "uhcshuffle", new String[]{"4"}));
+        assertEquals(20, command.onTabComplete(null, null, "uhcshuffle", new String[]{"4", ""}).size());
+        assertEquals(List.of(), command.onTabComplete(null, null, "uhcshuffle", new String[]{"4", "3", ""}));
     }
 
     @Test
@@ -65,7 +77,7 @@ class CommandTabCompletionTest {
             pluginYml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
 
-        for (String command : Set.of("uhcstart", "uhcjoin", "uhcend", "uhctotem", "uhcpotion")) {
+        for (String command : Set.of("uhcstart", "uhcjoin", "uhcend", "uhctotem", "uhcpotion", "uhcshuffle")) {
             assertTrue(pluginYml.contains("  " + command + ":"), "в plugin.yml нет команды " + command);
         }
     }

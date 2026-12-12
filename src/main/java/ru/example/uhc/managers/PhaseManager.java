@@ -71,20 +71,8 @@ public class PhaseManager {
             Bukkit.broadcast(Component.text("§c[UHC] Внимание! Сужение границы начнётся через 1 минуту!", NamedTextColor.RED));
          }
 
-         String timeStr = this.formatTime(this.timeLeft);
-         Component actionBar;
-         if (phase.type == PhaseManager.PhaseType.SHRINK) {
-            actionBar = Component.text("Сужение: " + timeStr, NamedTextColor.RED);
-         } else if (phase.type == PhaseManager.PhaseType.EXPAND) {
-            actionBar = Component.text("Расширение: " + timeStr, NamedTextColor.GREEN);
-         } else {
-            actionBar = Component.text("До " + phase.name + ": " + timeStr, NamedTextColor.YELLOW);
-         }
-
-         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendActionBar(actionBar);
-         }
-
+         // Таймер больше не уходит в action bar: его показывает SidebarManager
+         // в скорборде, вместе с командами и статистикой.
          if (this.timeLeft <= 0) {
             if (phase.type == PhaseManager.PhaseType.SHRINK) {
                if (this.currentPhaseIndex + 2 < this.phases.size()) {
@@ -121,6 +109,43 @@ public class PhaseManager {
          this.task.cancel();
          this.task = null;
       }
+   }
+
+   /** Идёт ли сейчас отсчёт фаз. */
+   public boolean isRunning() {
+      return this.task != null;
+   }
+
+   /** Название текущей фазы для скорборда; пустая строка, если игра не идёт. */
+   public String getCurrentPhaseName() {
+      if (this.phases == null || this.currentPhaseIndex >= this.phases.size()) {
+         return "";
+      }
+
+      return this.phases.get(this.currentPhaseIndex).name;
+   }
+
+   /** Остаток времени текущей фазы в формате m:ss. */
+   public String getTimeLeftText() {
+      return this.formatTime(this.timeLeft);
+   }
+
+   /** Сейчас граница сужается — таймер в скорборде красим в красный. */
+   public boolean isShrinking() {
+      if (this.phases == null || this.currentPhaseIndex >= this.phases.size()) {
+         return false;
+      }
+
+      return this.phases.get(this.currentPhaseIndex).type == PhaseManager.PhaseType.SHRINK;
+   }
+
+   /** Сейчас граница расширяется. */
+   public boolean isExpanding() {
+      if (this.phases == null || this.currentPhaseIndex >= this.phases.size()) {
+         return false;
+      }
+
+      return this.phases.get(this.currentPhaseIndex).type == PhaseManager.PhaseType.EXPAND;
    }
 
    private static class Phase {
