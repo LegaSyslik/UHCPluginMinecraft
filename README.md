@@ -1,12 +1,15 @@
 Коч братанские плагини миникрафт
 
-## UHCPlugin 2.3.1 — командный UHC (Paper 1.21.11, Java 21)
+## UHCPlugin 2.5.0 — командный UHC (Paper 1.21.11 и 26.3)
+
+Один и тот же код, две сборки: под Paper 1.21.11 (Java 21) и под Paper 26.3 (Java 25).
 
 ### Команды
 
 | Команда | Права | Что делает |
 |---|---|---|
-| `/uhcstart <команд> <чел. в команде>` | `uhc.admin` | Запуск игры: команды, телепорт на спавн, граница 50, фазы |
+| `/uhcstart <команд> <чел. в команде> [random]` | `uhc.admin` | Запуск игры: команды, телепорт на спавн, граница 50, фазы. `random` — сразу раскидать игроков случайно |
+| `/uhcshuffle [команд] [чел. в команде]` | `uhc.admin` | Случайно распределить всех онлайн по командам; без аргументов — перемешать по уже созданным |
 | `/uhcjoin <название команды>` | — | Вступить в свою команду |
 | `/uhcend` | `uhc.admin` | Завершить игру (титул + фейерверки) |
 | `/uhctotem <количество>` | `uhc.totem` | Выдать недостающие тотемы бессмертия |
@@ -17,7 +20,8 @@
 У всех команд есть подсказки по Tab:
 
 - `/uhcpotion <Tab>` → `strenght`; `/uhcpotion strenght <Tab>` → `on`, `off`
-- `/uhcstart <Tab>` → `1…10` для количества команд, `1…20` для человек в команде
+- `/uhcstart <Tab>` → `1…10` для количества команд, `1…20` для человек в команде, дальше `random`
+- `/uhcshuffle <Tab>` → `1…10` (команд), затем `1…20` (человек в команде)
 - `/uhcjoin <Tab>` → названия созданных команд (`Красные`, `Синие`, …)
 - `/uhctotem <Tab>` → `1…8`
 
@@ -47,15 +51,44 @@ potions:
 Значение сохраняется при переключении командой, переживает рестарт сервера и
 не сбрасывается на `/uhcstart`.
 
+### Лут и скорборд
+
+Золотые яблоки падают чаще обычного:
+
+- сундуки бастионов (`treasure`, `other`, `bridge`, `hoglin_stable`) — сверху обычного
+  содержимого докладывается 1–3 яблока;
+- листва (тег `LEAVES`, любая) — яблоко с шансом ~15% вместо ванильных 0.5%, и при поломке,
+  и при гниении листвы.
+
+Крутится в `plugins/UHCPlugin/config.yml`, секция `loot` (правки — после рестарта сервера):
+
+```yaml
+loot:
+  bastion-golden-apples:
+    enabled: true
+    extra-min: 1
+    extra-max: 3
+  leaf-apples:
+    enabled: true
+    chance: 0.15
+```
+
+Таймер фазы, состав команд со счётом, живые, убийства и смерти висят в скорборде справа:
+панель создаётся на `/uhcstart` и снимается на `/uhcend`. В action bar ничего не выводится —
+раньше таймер и статистика затирали друг друга.
+
 ### Сборка
 
+Две линии, переключение через `-PmcTarget`:
+
 ```
-gradlew.bat build
+gradlew.bat build -PmcTarget=1.21.11    -> build/libs/UHCPlugin-2.5.0-1.21.11.jar  (Java 21)
+gradlew.bat build -PmcTarget=26.3       -> build/libs/UHCPlugin-2.5.0-26.3.jar     (Java 25)
 ```
 
-Готовый плагин: `build/libs/UHCPlugin-2.3.1.jar` → в папку `plugins/` сервера.
+Без `-PmcTarget` собирается 1.21.11. Нужный jar — в папку `plugins/` сервера, второй ставить не надо.
 
-Тестовый сервер: `gradlew.bat runServer` (скачает Paper 1.21.11 сам).
+Тестовый сервер: `gradlew.bat runServer` (скачает Paper нужной версии сам).
 
 ### Тесты
 
@@ -80,9 +113,10 @@ gradlew.bat test --no-daemon "-Dorg.gradle.jvmargs=-Xmx2G -XX:MaxMetaspaceSize=5
 ```
 src/main/java/ru/example/uhc/
 ├── UHCPlugin.java                 главный класс, регистрация всего
-├── commands/                      uhcstart, uhcjoin, uhcend, uhctotem, uhcpotion
+├── commands/                      uhcstart, uhcshuffle, uhcjoin, uhcend, uhctotem, uhcpotion
 ├── listeners/                     DeathListener, PotionRestrictionListener
-└── managers/                      TeamManager, StatsManager, PhaseManager, PotionRuleManager
+└── managers/                      TeamManager, StatsManager, PhaseManager, PotionRuleManager,
+                                   SidebarManager, LootManager (лут + листва)
 src/main/resources/                plugin.yml, config.yml
 src/test/java/ru/example/uhc/      CommandTabCompletionTest, SmokeTest
 ```
