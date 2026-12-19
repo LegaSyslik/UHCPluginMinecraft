@@ -1,6 +1,6 @@
 Коч братанские плагини миникрафт
 
-## UHCPlugin 2.5.0 — командный UHC (Paper 1.21.11 и 26.3)
+## UHCPlugin 2.5.1 — командный UHC (Paper 1.21.11 и 26.3)
 
 Один и тот же код, две сборки: под Paper 1.21.11 (Java 21) и под Paper 26.3 (Java 25).
 
@@ -99,8 +99,8 @@ loot:
 Две линии, переключение через `-PmcTarget`:
 
 ```
-gradlew.bat build -PmcTarget=1.21.11    -> build/libs/UHCPlugin-2.5.0-1.21.11.jar  (Java 21)
-gradlew.bat build -PmcTarget=26.3       -> build/libs/UHCPlugin-2.5.0-26.3.jar     (Java 25)
+gradlew.bat build -PmcTarget=1.21.11    -> build/libs/UHCPlugin-2.5.1-1.21.11.jar  (Java 21)
+gradlew.bat build -PmcTarget=26.3       -> build/libs/UHCPlugin-2.5.1-26.3.jar     (Java 25)
 ```
 
 Без `-PmcTarget` собирается 1.21.11. Нужный jar — в папку `plugins/` сервера, второй ставить не надо.
