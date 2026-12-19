@@ -6,12 +6,15 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import ru.example.uhc.managers.StatsManager;
+import ru.example.uhc.managers.TeamManager;
 
 public class DeathListener implements Listener {
    private final StatsManager statsManager;
+   private final TeamManager teamManager;
 
-   public DeathListener(StatsManager statsManager) {
+   public DeathListener(StatsManager statsManager, TeamManager teamManager) {
       this.statsManager = statsManager;
+      this.teamManager = teamManager;
    }
 
    @EventHandler
@@ -23,6 +26,9 @@ public class DeathListener implements Listener {
          this.statsManager.addKill(killer);
       }
 
+      // Выбывший больше не числится в команде: иначе в скорборде висит «4/4»,
+      // хотя половина команды уже в спектаторах.
+      this.teamManager.hideFromTeam(victim);
       victim.setGameMode(GameMode.SPECTATOR);
    }
 }

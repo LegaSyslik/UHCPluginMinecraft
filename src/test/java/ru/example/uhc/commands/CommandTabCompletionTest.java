@@ -34,7 +34,7 @@ class CommandTabCompletionTest {
 
     @Test
     void uhcstartOffersCounts() {
-        UHCStartCommand command = new UHCStartCommand(null, null, null);
+        UHCStartCommand command = new UHCStartCommand(null, null, null, null);
 
         assertEquals(
             List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),

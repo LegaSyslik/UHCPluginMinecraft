@@ -125,6 +125,40 @@ public class TeamManager {
       this.playerTeam.clear();
    }
 
+   /**
+    * Убирает игрока из скорборд-команды, но запоминает, что он в ней состоял:
+    * так он не сможет перейти в другую команду, а после переподключения
+    * вернётся на своё место (если ещё жив).
+    */
+   public void hideFromTeam(Player player) {
+      String teamName = this.playerTeam.get(player.getUniqueId());
+      if (teamName == null) {
+         return;
+      }
+
+      Team team = this.teams.get(teamName);
+      if (team != null) {
+         team.removeEntry(player.getName());
+      }
+   }
+
+   /** Возвращает запись игрока в его команду (переподключение). */
+   public void showInTeam(Player player) {
+      if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+         return;
+      }
+
+      String teamName = this.playerTeam.get(player.getUniqueId());
+      if (teamName == null) {
+         return;
+      }
+
+      Team team = this.teams.get(teamName);
+      if (team != null && !team.hasEntry(player.getName())) {
+         team.addEntry(player.getName());
+      }
+   }
+
    private boolean place(Player player, Team team) {
       int max = this.maxPlayersPerTeam.getOrDefault(team.getName(), 0);
       if (max > 0 && team.getSize() >= max) {

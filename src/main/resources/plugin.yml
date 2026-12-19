@@ -8,7 +8,7 @@ author: Example
 commands:
   uhcstart:
     description: Запустить UHC игру с указанным количеством команд
-    usage: /uhcstart <количество команд> <человек в команде>
+    usage: /uhcstart <количество команд> <человек в команде> [random]
     permission: uhc.admin
   uhcjoin:
     description: Присоединиться к команде
@@ -16,6 +16,10 @@ commands:
   uhcend:
     description: Завершить UHC игру
     usage: /uhcend
+    permission: uhc.admin
+  uhcphase:
+    description: Прыгнуть в нужную фазу UHC (для проверки границы)
+    usage: /uhcphase <номер|название|next|list>
     permission: uhc.admin
   uhctotem:
     description: Выдать недостающие тотемы бессмертия

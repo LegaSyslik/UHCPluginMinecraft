@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -12,17 +13,20 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import ru.example.uhc.managers.PhaseManager;
+import ru.example.uhc.managers.StatsManager;
 import ru.example.uhc.managers.TeamManager;
 
 public class UHCStartCommand implements CommandExecutor, TabCompleter {
    private final ru.example.uhc.UHCPlugin plugin;
    private final TeamManager teamManager;
    private final PhaseManager phaseManager;
+   private final StatsManager statsManager;
 
-   public UHCStartCommand(ru.example.uhc.UHCPlugin plugin, TeamManager teamManager, PhaseManager phaseManager) {
+   public UHCStartCommand(ru.example.uhc.UHCPlugin plugin, TeamManager teamManager, PhaseManager phaseManager, StatsManager statsManager) {
       this.plugin = plugin;
       this.teamManager = teamManager;
       this.phaseManager = phaseManager;
+      this.statsManager = statsManager;
    }
 
    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -51,6 +55,9 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
             return true;
          } else {
             this.teamManager.reset();
+            // Новая игра — новая статистика: иначе «Убийств/Смертей» переезжает
+            // из прошлого матча и в скорборде выглядит как застывшие цифры.
+            this.statsManager.reset();
             this.teamManager.createTeams(teamCount, playersPerTeam);
             this.teamManager.setGameRunning(true);
             World world = (World)Bukkit.getWorlds().get(0);
@@ -58,11 +65,17 @@ public class UHCStartCommand implements CommandExecutor, TabCompleter {
             boolean random = args.length >= 3 && args[2].equalsIgnoreCase("random");
 
             for (Player p : Bukkit.getOnlinePlayers()) {
+               // Вчерашние выбывшие ходят в спектаторах: новая игра должна
+               // начинаться для них заново, иначе в «Живых» их не будет.
+               if (p.getGameMode() == GameMode.SPECTATOR) {
+                  p.setGameMode(GameMode.SURVIVAL);
+               }
+
                p.teleport(spawn);
             }
 
-            world.getWorldBorder().setCenter(spawn.getX(), spawn.getZ());
-            world.getWorldBorder().setSize(50.0);
+            // Границы всех миров ставит PhaseManager.start: у Ада свои координаты
+            // (1:8), поэтому центр и размер там пересчитываются отдельно.
             this.phaseManager.start(world);
 
             if (random) {
